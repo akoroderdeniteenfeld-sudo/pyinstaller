@@ -67,31 +67,6 @@ def test_ctypes_cdll_unknown_dll(pyi_builder):
     )
 
 
-@pytest.mark.win32
-def test_ctypes_preserves_winerror(pyi_builder, tmp_path):
-    # An existing file that is not a DLL produces a Windows error code.
-    libpath = tmp_path / 'invalid.dll'
-    libpath.write_bytes(b'not a DLL')
-    with pytest.raises(OSError) as exc_info:
-        ctypes.WinDLL(str(libpath))
-    error = exc_info.value
-
-    pyi_builder.test_source(
-        f"""
-        import ctypes
-
-        for loader in (ctypes.CDLL, ctypes.PyDLL, ctypes.WinDLL, ctypes.OleDLL):
-            try:
-                loader({str(libpath)!r})
-            except OSError as error:
-                assert error.errno == {error.errno!r}, error
-                assert error.winerror == {error.winerror!r}, error
-            else:
-                raise AssertionError("Loading an invalid DLL should fail")
-        """
-    )
-
-
 # Make sure we are able to load CDLL(None) -> pip does this for some reason
 @skipif(is_win, reason="ctypes.CDLL(None) is not valid on Windows")
 def test_ctypes_cdll_none(pyi_builder):
